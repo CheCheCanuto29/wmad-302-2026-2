@@ -1,36 +1,52 @@
+
 import axios from 'axios';
 
 const API_URL = 'https://vercel.app';
 
+// TODO 17: Dynamic Endpoint Interpolation
 export const getRandomQuote = async (selectedTag = null) => {
-    // TODO 17 [Dynamic Endpoint Interpolation]: Formulate the dynamic target endpoint string URL.
-    // If a truthy 'selectedTag' value is provided, append '?tags=[selectedTag]' to the base random path URL.
-    // Example Target: 'https://vercel.app/quotes/random?tags=wisdom'
-    const endpoint = '';
 
-    try {
-        // TODO 18 [Asynchronous Request Handling]:
-        // a. Execute an asynchronous GET network request using Axios targeting your calculated endpoint URL.
-        // b. Extract the 'quote', 'author', and 'tags' properties from the resulting payload object.
-        // c. Return a clean object structured with uniform mapping matching: { text: [extracted quote text], author, tags }
-        // [Your code here]
-        
-    } catch {
-        // TODO 19 [Resilient System Fallbacks]: Return a hardcoded fallback quote object 
-        // with custom placeholder messages if an unexpected API or network timeout exception is encountered.
-        return {
-            // [Your fallback code here]
-        };
-    }
+  const endpoint = `${API_URL}/quotes/random${
+    selectedTag ? `?tags=${encodeURIComponent(selectedTag)}` : ''
+  }`;
+
+  try {
+
+    // TODO 18: Asynchronous Request Handling
+    const response = await axios.get(endpoint);
+
+    const data = response.data;
+
+    return {
+      text: data.quote,
+      author: data.author,
+      tags: data.tags
+    };
+
+  } catch {
+
+    // TODO 19: Fallback quote
+    return {
+      text: 'Keep learning and never give up on your dreams.',
+      author: 'Unknown Author',
+      tags: ['inspiration']
+    };
+
+  }
 };
 
+// TODO 20: Retrieve available tags
 export const getTags = async () => {
-    // TODO 20 [Asynchronous List Retrieval]:
-    // Fetch global category strings from the API endpoint path `${API_URL}/tags` using Axios.
-    // Return the response data array on success, or return an empty array fallback inside the catch safety layer.
-    try {
-        // [Your code here]
-    } catch {
-        // [Your code here]
-    }
-}
+
+  try {
+
+    const response = await axios.get(`${API_URL}/tags`);
+
+    return response.data;
+
+  } catch {
+
+    return [];
+
+  }
+};
