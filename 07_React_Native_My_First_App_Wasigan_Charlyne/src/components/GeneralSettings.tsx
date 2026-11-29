@@ -1,50 +1,86 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme';
+import React from "react";
+import { StyleSheet, Switch, Text, View } from "react-native";
+import { useTheme } from "../theme";
 
-export type SettingsAction = {
-  icon: ReactNode;
-  name: string;
-  onPress?: () => void;
-};
-
-export default function GeneralSettings({ actions }: { actions: SettingsAction[] }) {
-  const theme = useTheme();
-
-  // TODO 12 [Settings Actions List]: Map through the 'actions' prop array and render an
-  // interactive row for each item using styles.actionRow / styles.actionName:
-  // a. A unique key per row.
-  // b. The item's icon and its name label.
-  // c. Wire the row's onPress to the item's onPress callback (fall back to a no-op when
-  //    no onPress was provided).
-  return (
-    <View style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-      {/* TODO 12: Map the 'actions' prop into rows here */}
-      {/* [Your code here] */}
-    </View>
-  );
+interface GeneralSettingsProps {
+  showDailyBadge: boolean;
+  onToggleDailyBadge: (value: boolean) => void;
 }
 
+export const GeneralSettings: React.FC<GeneralSettingsProps> = ({
+  showDailyBadge,
+  onToggleDailyBadge,
+}) => {
+  const { theme, isDark, toggleTheme } = useTheme();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.surface, borderColor: theme.border },
+      ]}
+    >
+      <View style={styles.row}>
+        <View style={styles.labelGroup}>
+          <Text style={[styles.title, { color: theme.text }]}>Dark Mode</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Switch between light and dark appearance
+          </Text>
+        </View>
+        <Switch
+          value={isDark}
+          onValueChange={toggleTheme}
+          trackColor={{ false: theme.border, true: theme.primary }}
+        />
+      </View>
+
+      <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+      <View style={styles.row}>
+        <View style={styles.labelGroup}>
+          <Text style={[styles.title, { color: theme.text }]}>
+            Daily Highlights
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Show daily quote prompt on the home screen
+          </Text>
+        </View>
+        <Switch
+          value={showDailyBadge}
+          onValueChange={onToggleDailyBadge}
+          trackColor={{ false: theme.border, true: theme.primary }}
+        />
+      </View>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    borderRadius: 16,
-    padding: 8,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
+  container: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 16,
   },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    borderRadius: 10,
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 6,
+    gap: 12,
   },
-  actionName: {
-    fontSize: 15,
+  labelGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  subtitle: {
+    fontSize: 13,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 10,
   },
 });

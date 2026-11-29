@@ -1,27 +1,51 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useFavorites } from '@/favorites';
-import { useTheme } from '@/theme';
+import React from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useTheme } from "../../theme";
+import { useAppState } from "../_layout";
 
 export default function FavoritesScreen() {
-  const theme = useTheme();
-  const { favorites, removeFavorite } = useFavorites();
+  const { theme } = useTheme();
+  const { favorites, toggleFavorite } = useAppState();
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <Text style={[styles.heading, { color: theme.colors.text }]}>Your Favorite Quotes</Text>
-
-      {/* TODO 23 [Favorites List Mapping]: Build the favorites list below:
-          a. Wrap the pre-rendered empty-state message below in a conditional so it only
-             appears when 'favorites' is empty — otherwise show the list instead.
-          b. Otherwise map through 'favorites' and render a row for each quote with a unique key,
-             its text (styles.rowText) and author (styles.rowAuthor).
-          c. Give each row a remove <Pressable> (Ionicons "trash-outline", styles.removeButton)
-             wired to removeFavorite(quote). */}
-      {/* [Your code here] */}
-      <Text style={[styles.empty, { color: theme.colors.textSecondary }]}>
-        No favorites yet — tap the heart on a quote to save it here.
-      </Text>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <FlatList
+        data={favorites}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>
+              No favorite quotes yet
+            </Text>
+            <Text style={[styles.emptySub, { color: theme.textSecondary }]}>
+              Tap “Favorite” on any quote from the Home tab to save it here.
+            </Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View
+            style={[
+              styles.itemCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.quoteText, { color: theme.text }]}>
+              “{item.text}”
+            </Text>
+            <View style={styles.itemFooter}>
+              <Text style={[styles.authorText, { color: theme.textSecondary }]}>
+                — {item.author}
+              </Text>
+              <Pressable onPress={() => toggleFavorite(item)}>
+                <Text style={[styles.removeText, { color: theme.accent }]}>
+                  Remove
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      />
     </View>
   );
 }
@@ -29,37 +53,49 @@ export default function FavoritesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    width: '100%',
-    padding: 16,
+  },
+  listContent: {
+    padding: 20,
     gap: 12,
+    flexGrow: 1,
   },
-  heading: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  empty: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 24,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 12,
-  },
-  rowText: {
+  emptyBox: {
     flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 80,
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  emptySub: {
     fontSize: 14,
-    fontStyle: 'italic',
+    textAlign: "center",
   },
-  rowAuthor: {
-    fontSize: 12,
-    marginTop: 4,
+  itemCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
   },
-  removeButton: {
-    padding: 6,
+  quoteText: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: "500",
+  },
+  itemFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  authorText: {
+    fontSize: 13,
+    fontStyle: "italic",
+  },
+  removeText: {
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

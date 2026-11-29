@@ -1,75 +1,77 @@
-import { createContext, useContext, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import React, { createContext, useContext, useMemo, useState } from "react";
 
-// Pre-built theme infrastructure (not part of the assignment).
-// Students call createTheme() with a palette mode in TODO 13 and wrap their
-// screen with ThemeProvider in TODO 16 — this file itself does not need editing.
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = "light" | "dark";
 
-export type ThemeColors = {
+export interface AppTheme {
+  mode: ThemeMode;
   background: string;
   surface: string;
+  surfaceAlt: string;
   text: string;
   textSecondary: string;
   primary: string;
   accent: string;
   border: string;
-};
-
-export type Theme = {
-  mode: ThemeMode;
-  colors: ThemeColors;
-};
-
-export const createTheme = (config?: { palette?: { mode?: ThemeMode } }): Theme => {
-  const mode: ThemeMode = config?.palette?.mode ?? 'light';
-  return {
-    mode,
-    colors: {
-      light: {
-        background: '#f4f6f8',
-        surface: '#ffffff',
-        text: '#1a1d21',
-        textSecondary: '#6b7280',
-        primary: '#1976d2',
-        accent: '#2e7d32',
-        border: '#e0e4e8',
-      },
-      dark: {
-        background: '#121417',
-        surface: '#1e2126',
-        text: '#f2f4f7',
-        textSecondary: '#9aa3ad',
-        primary: '#90caf9',
-        accent: '#66bb6a',
-        border: '#2c313a',
-      },
-    }[mode],
-  };
-};
-
-const ThemeContext = createContext<Theme>(createTheme({ palette: { mode: 'light' } }));
-
-export function ThemeProvider({ theme, children }: { theme: Theme; children: ReactNode }) {
-  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
-export const useTheme = () => useContext(ThemeContext);
-
-// Cross-screen theme mode bridge: the root layout (src/app/_layout.tsx) owns the
-// isDarkMode state (TODO 14) and provides it here, so screens like Settings can
-// flip it without prop drilling. Pre-built — does not need editing.
-type ThemeModeValue = {
-  isDarkMode: boolean;
-  setIsDarkMode: Dispatch<SetStateAction<boolean>>;
+const lightTheme: AppTheme = {
+  mode: "light",
+  background: "#F8FAFC",
+  surface: "#FFFFFF",
+  surfaceAlt: "#F1F5F9",
+  text: "#0F172A",
+  textSecondary: "#475569",
+  primary: "#2563EB",
+  accent: "#E11D48",
+  border: "#E2E8F0",
 };
 
-const ThemeModeContext = createContext<ThemeModeValue>({
-  isDarkMode: false,
-  setIsDarkMode: () => {},
-});
+const darkTheme: AppTheme = {
+  mode: "dark",
+  background: "#0B1120",
+  surface: "#1E293B",
+  surfaceAlt: "#334155",
+  text: "#F8FAFC",
+  textSecondary: "#94A3B8",
+  primary: "#60A5FA",
+  accent: "#FB7185",
+  border: "#334155",
+};
 
-export function ThemeModeProvider({ value, children }: { value: ThemeModeValue; children: ReactNode }) {
-  return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>;
+interface ThemeContextValue {
+  theme: AppTheme;
+  isDark: boolean;
+  toggleTheme: () => void;
+  setThemeMode: (mode: ThemeMode) => void;
 }
 
-export const useThemeMode = () => useContext(ThemeModeContext);
+const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+
+export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const [mode, setMode] = useState<ThemeMode>("light");
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      theme: mode === "dark" ? darkTheme : lightTheme,
+      isDark: mode === "dark",
+      toggleTheme: () =>
+        setMode((prev) => (prev === "light" ? "dark" : "light")),
+      setThemeMode: setMode,
+    }),
+    [mode]
+  );
+
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
+};
+
+export const useTheme = (): ThemeContextValue => {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error("useTheme must be used within a ThemeProvider");
+  }
+  return ctx;
+};

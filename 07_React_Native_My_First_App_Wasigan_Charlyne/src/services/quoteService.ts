@@ -1,41 +1,61 @@
-import axios from 'axios';
+export interface Quote {
+  id: string;
+  text: string;
+  author: string;
+  category: string;
+}
 
-const API_URL = 'https://vercel.app';
+const QUOTES: Quote[] = [
+  {
+    id: "1",
+    text: "Simplicity is about subtracting the obvious and adding the meaningful.",
+    author: "John Maeda",
+    category: "Design",
+  },
+  {
+    id: "2",
+    text: "First, solve the problem. Then, write the code.",
+    author: "John Johnson",
+    category: "Programming",
+  },
+  {
+    id: "3",
+    text: "Small daily improvements over time lead to stunning results.",
+    author: "Robin Sharma",
+    category: "Growth",
+  },
+  {
+    id: "4",
+    text: "Consistency beats intensity when building lasting habits.",
+    author: "Unknown",
+    category: "Mindset",
+  },
+  {
+    id: "5",
+    text: "The best way to predict the future is to invent it.",
+    author: "Alan Kay",
+    category: "Innovation",
+  },
+];
 
-export type Quote = {
-    text: string;
-    author: string;
-    tags: string[];
-};
+export const quoteService = {
+  getQuoteOfTheDay(): Quote {
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 0);
+    const diff = now.getTime() - startOfYear.getTime();
+    const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+    return QUOTES[dayOfYear % QUOTES.length];
+  },
 
-export const getRandomQuote = async (selectedTag: string | null = null) => {
-    // TODO 17 [Dynamic Endpoint Interpolation]: Formulate the dynamic target endpoint string URL.
-    // If a truthy 'selectedTag' value is provided, append '?tags=[selectedTag]' to the base random path URL.
-    // Example Target: 'https://vercel.app/quotes/random?tags=wisdom'
-    const endpoint = '';
+  getRandomQuote(excludeId?: string): Quote {
+    const pool = excludeId
+      ? QUOTES.filter((q) => q.id !== excludeId)
+      : QUOTES;
+    const index = Math.floor(Math.random() * pool.length);
+    return pool[index] ?? QUOTES[0];
+  },
 
-    try {
-        // TODO 18 [Asynchronous Request Handling]:
-        // a. Execute an asynchronous GET network request using Axios targeting your calculated endpoint URL.
-        // b. Extract the 'quote', 'author', and 'tags' properties from the resulting payload object.
-        // c. Return a clean object structured with uniform mapping matching: { text: [extracted quote text], author, tags }
-        // [Your code here]
-    } catch {
-        // TODO 19 [Resilient System Fallbacks]: Return a hardcoded fallback quote object
-        // with custom placeholder messages if an unexpected API or network timeout exception is encountered.
-        return {
-            // [Your fallback code here]
-        };
-    }
-};
-
-export const getTags = async () => {
-    // TODO 20 [Asynchronous List Retrieval]:
-    // Fetch global category strings from the API endpoint path `${API_URL}/tags` using Axios.
-    // Return the response data array on success, or return an empty array fallback inside the catch safety layer.
-    try {
-        // [Your code here]
-    } catch {
-        // [Your code here]
-    }
+  getAllQuotes(): Quote[] {
+    return QUOTES;
+  },
 };
