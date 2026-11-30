@@ -35,8 +35,9 @@ export default function CategoriesScreen() {
           try {
             const res = await productApi.getProductsByCategory(name, { limit: 1 });
             return { name, count: res.total };
-          } catch {
-            return { name, count: 0 };
+          } catch (error: unknown) {
+            console.error(`Failed to load product count for ${name}:`, error);
+            return { name };
           }
         })
       );
@@ -51,7 +52,7 @@ export default function CategoriesScreen() {
   const renderCategory = ({ item }: { item: Category }) => (
     <TouchableOpacity
       style={styles.categoryCard}
-      onPress={() => router.push(`/app/(tabs)/search?category=${encodeURIComponent(item.name)}`)}
+      onPress={() => router.push(`/(app)/(tabs)/search?category=${encodeURIComponent(item.name)}`)}
       activeOpacity={0.8}
     >
       <Card style={styles.card} elevation={1}>

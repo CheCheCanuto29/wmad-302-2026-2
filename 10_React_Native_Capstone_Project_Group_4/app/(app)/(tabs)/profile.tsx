@@ -1,49 +1,52 @@
 /**
  * Profile Screen - Marketplace
- * TODO: Students implement
- * - Display user info from auth context
- * - Edit profile (PUT /users/{id})
- * - View order history (GET /carts/user/{id})
- * - Settings (notifications, theme, addresses, payment)
- * - Logout
+ * Marketplace profile, order summary, and account navigation.
  */
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { View, Text, ScrollView, Alert } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
-import { Card, Title, Button, List, Avatar, Divider, Badge } from 'react-native-paper';
+import { Card, Button, List, Avatar, Divider, Badge } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { accountStorage } from '@/services/accountStorage';
+import { favoritesStorage } from '@/utils/storage';
 import { styles } from './profileStyles';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, isAuthenticated } = useAuth();
+  const [orderCount, setOrderCount] = useState(0);
+  const [spent, setSpent] = useState(0);
+  const [wishlistCount, setWishlistCount] = useState(0);
+
+  useFocusEffect(useCallback(() => {
+    if (!user) return;
+    let active = true;
+    const loadSummary = async () => {
+      try {
+        const [savedOrders, favorites] = await Promise.all([
+          accountStorage.getOrders(user.id),
+          favoritesStorage.getIds(),
+        ]);
+        if (!active) return;
+        setOrderCount(savedOrders.length);
+        setSpent(savedOrders.reduce((sum, order) => sum + order.total, 0));
+        setWishlistCount(favorites.length);
+      } catch (error: unknown) {
+        console.error('Failed to load saved profile data:', error);
+      }
+    };
+    void loadSummary();
+    return () => {
+      active = false;
+    };
+  }, [user]));
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Logout', style: 'destructive', onPress: logout },
     ]);
-  };
-
-  const handleEditProfile = () => {
-    Alert.alert('TODO', 'Implement edit profile: PUT /users/{id}');
-  };
-
-  const handleOrders = () => {
-    Alert.alert('TODO', 'Implement order history: GET /carts/user/{id}');
-  };
-
-  const handleAddresses = () => {
-    Alert.alert('TODO', 'Implement address management');
-  };
-
-  const handlePayment = () => {
-    Alert.alert('TODO', 'Implement payment methods');
-  };
-
-  const handleSettings = () => {
-    Alert.alert('TODO', 'Implement settings screen');
   };
 
   if (!isAuthenticated) {
@@ -75,15 +78,15 @@ export default function ProfileScreen() {
       {/* Stats */}
       <View style={styles.statsContainer}>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>0</Text>
+          <Text style={styles.statValue}>{orderCount}</Text>
           <Text style={styles.statLabel}>Orders</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>$0.00</Text>
+          <Text style={styles.statValue}>${spent.toFixed(2)}</Text>
           <Text style={styles.statLabel}>Spent</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={styles.statValue}>0</Text>
+          <Text style={styles.statValue}>{wishlistCount}</Text>
           <Text style={styles.statLabel}>Wishlist</Text>
         </View>
       </View>
@@ -99,12 +102,12 @@ export default function ProfileScreen() {
                 <View style={props.style}>
                   <MaterialCommunityIcons name="package-variant" size={24} color="#1A73E8" />
                   <Badge size={16} style={{ position: 'absolute', right: -4, top: -4 }}>
-                    0
+                    {orderCount}
                   </Badge>
                 </View>
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={handleOrders}
+              onPress={() => router.push('/(app)/(tabs)/orders')}
             />
             <Divider style={styles.divider} />
             <List.Item
@@ -114,7 +117,7 @@ export default function ProfileScreen() {
                 <MaterialCommunityIcons name="heart" size={24} color="#1A73E8" style={props.style} />
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={() => Alert.alert('TODO', 'Implement wishlist')}
+              onPress={() => router.push('/(app)/(tabs)/wishlist')}
             />
             <Divider style={styles.divider} />
             <List.Item
@@ -124,7 +127,7 @@ export default function ProfileScreen() {
                 <MaterialCommunityIcons name="map-marker" size={24} color="#1A73E8" style={props.style} />
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={handleAddresses}
+              onPress={() => router.push('/(app)/(tabs)/addresses')}
             />
             <Divider style={styles.divider} />
             <List.Item
@@ -134,7 +137,7 @@ export default function ProfileScreen() {
                 <MaterialCommunityIcons name="credit-card" size={24} color="#1A73E8" style={props.style} />
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={handlePayment}
+              onPress={() => router.push('/(app)/(tabs)/payments')}
             />
           </List.Section>
         </Card>
@@ -150,17 +153,17 @@ export default function ProfileScreen() {
                 <MaterialCommunityIcons name="account-edit" size={24} color="#1A73E8" style={props.style} />
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={handleEditProfile}
+              onPress={() => router.push('/(app)/(tabs)/edit-profile')}
             />
             <Divider style={styles.divider} />
             <List.Item
               title="Settings"
-              description="Notifications, theme, privacy"
+              description="Order notifications and saved data"
               left={(props) => (
                 <MaterialCommunityIcons name="cog" size={24} color="#1A73E8" style={props.style} />
               )}
               right={(props) => <MaterialCommunityIcons name="chevron-right" size={24} color="#5F6368" style={props.style} />}
-              onPress={handleSettings}
+              onPress={() => router.push('/(app)/(tabs)/settings')}
             />
           </List.Section>
         </Card>
@@ -177,19 +180,6 @@ export default function ProfileScreen() {
         >
           <Text style={styles.logoutButtonText}>Logout</Text>
         </Button>
-      </View>
-
-      {/* Student Guide */}
-      <View style={styles.guideContainer}>
-        <Text style={styles.guideTitle}>📝 Student Implementation Guide</Text>
-        <Text style={styles.guideText}>
-          Complete the profile functionality:\n
-          1. Edit profile: PUT /users/{'{id}'}\n
-          2. Order history: GET /carts/user/{'{id}'}\n
-          3. Address management (CRUD)\n
-          4. Payment methods integration\n
-          5. Settings: theme, notifications, privacy
-        </Text>
       </View>
 
       <View style={styles.version}>

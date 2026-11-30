@@ -80,6 +80,13 @@ export interface Cart {
   userId: number;
 }
 
+export interface CartsResponse {
+  carts: Cart[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
 export interface CartAddRequest {
   userId: number;
   products: Array<{

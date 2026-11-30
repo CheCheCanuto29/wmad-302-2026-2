@@ -1,56 +1,65 @@
 /**
  * Search Screen - Marketplace
- * TODO: Students implement
- * - Search products by query (GET /products/search?q=)
- * - Filter by category, brand, price range
- * - Sort by price, rating, discount, newest
- * - Infinite scroll pagination
+ * Search and filter products from DummyJSON.
  */
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Card, Title, Chip, Button, TextInput as PaperTextInput } from 'react-native-paper';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Card, Title, Button, TextInput as PaperTextInput } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { productApi } from '@/services/productApi';
+import { Product } from '@/types/product';
 import { styles } from './searchStyles';
-
-interface Product {
-  id: number;
-  title: string;
-  thumbnail: string;
-  category: string;
-  price: number;
-  discountPercentage: number;
-  rating: number;
-  stock: number;
-}
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { category: routeCategory } = useLocalSearchParams<{ category?: string }>();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'price' | 'rating' | 'discount' | 'newest'>('rating');
+  const [error, setError] = useState<string | null>(null);
 
-  const categories = [
-    'smartphones', 'laptops', 'fragrances', 'skincare', 'groceries', 'home-decoration',
-  ];
+  const [categories, setCategories] = useState<string[]>([]);
 
-  const handleSearch = async () => {
-    if (!query.trim()) return;
+  const loadResults = useCallback(async (searchQuery: string, category: string | null) => {
     setLoading(true);
+    setError(null);
     try {
-      // TODO: Student implementation
-      // const response = await fetch(`https://dummyjson.com/products/search?q=${encodeURIComponent(query)}`);
-      // const data = await response.json();
-      // setResults(data.products || []);
-      Alert.alert('TODO', 'Implement search: GET /products/search?q=' + query);
-    } catch {
-      // Handle error
+      const response = searchQuery.trim()
+        ? await productApi.searchProducts(searchQuery.trim(), { limit: 100 })
+        : category
+          ? await productApi.getProductsByCategory(category, { limit: 100 })
+          : await productApi.getProducts({ limit: 100 });
+      setResults(
+        category && searchQuery.trim()
+          ? response.products.filter((product) => product.category === category)
+          : response.products
+      );
+    } catch (fetchError: unknown) {
+      setError(fetchError instanceof Error ? fetchError.message : 'Failed to load products');
+      setResults([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const category = Array.isArray(routeCategory) ? routeCategory[0] : routeCategory;
+    setSelectedCategory(category ?? null);
+    void loadResults('', category ?? null);
+  }, [loadResults, routeCategory]);
+
+  useEffect(() => {
+    productApi.getCategories()
+      .then(setCategories)
+      .catch((fetchError: unknown) => {
+        setError(fetchError instanceof Error ? fetchError.message : 'Failed to load categories');
+      });
+  }, []);
+
+  const handleSearch = () => void loadResults(query, selectedCategory);
 
   const renderResult = ({ item }: { item: Product }) => {
     const discountedPrice = item.price * (1 - item.discountPercentage / 100);
@@ -81,8 +90,6 @@ export default function SearchScreen() {
     );
   };
 
-  const { Alert } = require('react-native');
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Search Bar */}
@@ -96,7 +103,13 @@ export default function SearchScreen() {
           left={<MaterialCommunityIcons name="magnify" size={24} color="#5F6368" style={{ marginLeft: 12 }} />}
           right={
             query ? (
-              <TouchableOpacity onPress={() => setQuery('')} style={styles.clearButton}>
+              <TouchableOpacity
+                onPress={() => {
+                  setQuery('');
+                  void loadResults('', selectedCategory);
+                }}
+                style={styles.clearButton}
+              >
                 <MaterialCommunityIcons name="close" size={24} color="#5F6368" style={{ marginRight: 12 }} />
               </TouchableOpacity>
             ) : (
@@ -126,7 +139,11 @@ export default function SearchScreen() {
                 styles.filterChip,
                 selectedCategory === item && styles.filterChipSelected,
               ]}
-              onPress={() => setSelectedCategory(selectedCategory === item ? null : item)}
+              onPress={() => {
+                const category = selectedCategory === item ? null : item;
+                setSelectedCategory(category);
+                void loadResults(query, category);
+              }}
             >
               <Text style={[
                 styles.filterChipText,
@@ -173,15 +190,27 @@ export default function SearchScreen() {
           <View style={styles.loadingCenter}>
             <ActivityIndicator size="large" color="#1A73E8" />
           </View>
-        ) : results.length === 0 && query ? (
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>{error}</Text>
+            <Button mode="contained" onPress={() => void loadResults(query, selectedCategory)}>Retry</Button>
+          </View>
+        ) : results.length === 0 ? (
           <View style={styles.emptyState}>
             <MaterialCommunityIcons name="magnify" size={64} color="#DADCE0" />
             <Text style={styles.emptyText}>No products found</Text>
-            <Text style={styles.emptySubtext}>Try a different search term</Text>
+            <Text style={styles.emptySubtext}>
+              {query ? 'Try a different search term' : 'Try another category or search term'}
+            </Text>
           </View>
         ) : (
           <FlatList
-            data={results}
+            data={[...results].sort((a, b) => {
+              if (sortBy === 'price') return a.price - b.price;
+              if (sortBy === 'discount') return b.discountPercentage - a.discountPercentage;
+              if (sortBy === 'newest') return Date.parse(b.meta.createdAt) - Date.parse(a.meta.createdAt);
+              return b.rating - a.rating;
+            })}
             renderItem={renderResult}
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={styles.resultsList}
@@ -190,20 +219,6 @@ export default function SearchScreen() {
         )}
       </View>
 
-      {/* Student Guide */}
-      <View style={styles.guideContainer}>
-        <Text style={styles.guideTitle}>📝 Student Implementation Guide</Text>
-        <Text style={styles.guideText}>
-          Complete the search functionality:\n
-          1. Call GET /products/search?q={query}\n
-          2. Add category filter: &category={'{category}'}\n
-          3. Add price range filters\n
-          4. Implement sort: price, rating, discount\n
-          5. Add pagination with skip/limit
-        </Text>
-      </View>
     </ScrollView>
   );
 }
-
-import { Image } from 'react-native';

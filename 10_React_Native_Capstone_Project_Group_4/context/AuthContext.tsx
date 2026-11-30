@@ -11,7 +11,7 @@ import React, {
   useCallback,
   ReactNode,
 } from 'react';
-import { AuthState, AuthAction, RegisterData } from '@/types/auth';
+import { AuthState, AuthAction, AuthUser, RegisterData } from '@/types/auth';
 import { authApi } from '@/services/authApi';
 
 // Initial state
@@ -91,6 +91,7 @@ interface AuthContextType extends AuthState {
   logout: () => Promise<void>;
   clearError: () => void;
   refreshUser: () => Promise<void>;
+  updateProfile: (updates: Pick<AuthUser, 'firstName' | 'lastName' | 'email'>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // Merge stored tokens with fresh user data
             const mergedUser = {
               ...freshUser,
+              ...storedUser,
               token: storedUser.token,
               refreshToken: storedUser.refreshToken,
             };
@@ -198,6 +200,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [state.isAuthenticated]);
 
+  const updateProfile = useCallback(
+    async (updates: Pick<AuthUser, 'firstName' | 'lastName' | 'email'>) => {
+      if (!state.user) throw new Error('You must be signed in to update your profile');
+      const updatedFields = await authApi.updateUserProfile(state.user.id, updates);
+      const updatedUser = { ...state.user, ...updatedFields };
+      await authApi.setTokens(updatedUser);
+      dispatch({ type: 'AUTH_UPDATE_USER', payload: updatedFields });
+    },
+    [state.user]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -207,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         clearError,
         refreshUser,
+        updateProfile,
       }}
     >
       {children}

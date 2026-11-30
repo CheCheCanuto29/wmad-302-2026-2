@@ -1,20 +1,21 @@
 /**
  * Tabs Layout - Marketplace App Navigation
- * Tabs: Home (Shop), Categories, Cart, Profile
+ * Tabs: Home (Shop), Cart, Profile
  */
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { useAuth } from '@/context/AuthContext';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useCart } from '@/context/CartContext';
 
 export default function TabsLayout() {
-  const { user } = useAuth();
+  const { items } = useCart();
+  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#1A73E8',
+        tabBarActiveTintColor: '#F05A28',
         tabBarInactiveTintColor: '#5F6368',
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
@@ -49,20 +50,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="categories"
         options={{
-          title: 'Categories',
-          tabBarIcon: ({ focused, color }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'view-grid' : 'view-grid-outline'}
-              size={24}
-              color={color}
-            />
-          ),
+          href: null,
         }}
       />
       <Tabs.Screen
         name="cart"
         options={{
           title: 'Cart',
+          tabBarBadge: cartCount > 0 ? cartCount : undefined,
           tabBarIcon: ({ focused, color }) => (
             <MaterialCommunityIcons
               name={focused ? 'cart' : 'cart-outline'}
@@ -85,6 +80,25 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="search"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="product/[id]"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen name="orders" options={{ href: null }} />
+      <Tabs.Screen name="wishlist" options={{ href: null }} />
+      <Tabs.Screen name="addresses" options={{ href: null }} />
+      <Tabs.Screen name="payments" options={{ href: null }} />
+      <Tabs.Screen name="edit-profile" options={{ href: null }} />
+      <Tabs.Screen name="settings" options={{ href: null }} />
+      <Tabs.Screen name="flash-deals" options={{ href: null }} />
     </Tabs>
   );
 }

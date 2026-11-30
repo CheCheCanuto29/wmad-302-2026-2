@@ -146,6 +146,18 @@ class AuthApiService {
     return response.data;
   }
 
+  async updateUserProfile(
+    userId: number,
+    updates: Pick<AuthUser, 'firstName' | 'lastName' | 'email'>
+  ): Promise<Pick<AuthUser, 'firstName' | 'lastName' | 'email'>> {
+    const response = await axios.put<Pick<AuthUser, 'firstName' | 'lastName' | 'email'>>(
+      `https://dummyjson.com/users/${userId}`,
+      updates,
+      { timeout: 10000, headers: { 'Content-Type': 'application/json' } }
+    );
+    return response.data;
+  }
+
   /**
    * Refresh access token using refresh token
    * POST /auth/refresh

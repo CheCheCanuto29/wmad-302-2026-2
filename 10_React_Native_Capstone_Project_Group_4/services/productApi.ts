@@ -4,7 +4,14 @@
  */
 
 import axios, { AxiosInstance } from 'axios';
-import { Product, ProductsResponse, ProductSearchParams, Cart, CartAddRequest, CartItem } from '@/types/product';
+import {
+  Product,
+  ProductsResponse,
+  ProductSearchParams,
+  Cart,
+  CartAddRequest,
+  CartsResponse,
+} from '@/types/product';
 
 const API_BASE_URL = 'https://dummyjson.com';
 
@@ -63,8 +70,10 @@ class ProductApiService {
    * Get all categories
    */
   async getCategories(): Promise<string[]> {
-    const response = await this.client.get<string[]>('/products/categories');
-    return response.data;
+    const response = await this.client.get<(string | { slug: string; name: string })[]>('/products/categories');
+    return response.data.map((category) =>
+      typeof category === 'string' ? category : category.slug
+    );
   }
 
   /**
@@ -82,8 +91,8 @@ class ProductApiService {
   /**
    * Get user's cart
    */
-  async getUserCart(userId: number): Promise<Cart> {
-    const response = await this.client.get<Cart>(`/carts/user/${userId}`);
+  async getUserCarts(userId: number): Promise<CartsResponse> {
+    const response = await this.client.get<CartsResponse>(`/carts/user/${userId}`);
     return response.data;
   }
 
@@ -122,8 +131,8 @@ class ProductApiService {
   /**
    * Get all carts (admin)
    */
-  async getAllCarts(params: { limit?: number; skip?: number } = {}): Promise<{ carts: Cart[]; total: number }> {
-    const response = await this.client.get<{ carts: Cart[]; total: number }>('/carts', { params });
+  async getAllCarts(params: { limit?: number; skip?: number } = {}): Promise<CartsResponse> {
+    const response = await this.client.get<CartsResponse>('/carts', { params });
     return response.data;
   }
 }

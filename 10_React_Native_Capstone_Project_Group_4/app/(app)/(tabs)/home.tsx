@@ -16,41 +16,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
-import { Card, Title, Chip, Avatar, Button, Badge } from 'react-native-paper';
+import { Card, Title, Button, Badge } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { productApi } from '@/services/productApi';
+import { Product } from '@/types/product';
 import { styles } from './homeStyles';
-
-// Types for DummyJSON Products API
-interface Product {
-  id: number;
-  title: string;
-  description: string;
-  category: string;
-  price: number;
-  discountPercentage: number;
-  rating: number;
-  stock: number;
-  tags: string[];
-  brand?: string;
-  sku: string;
-  weight: number;
-  dimensions: { width: number; height: number; depth: number };
-  warrantyInformation: string;
-  shippingInformation: string;
-  availabilityStatus: string;
-  reviews: Array<{ rating: number; comment: string; date: string; reviewerName: string }>;
-  returnPolicy: string;
-  minimumOrderQuantity: number;
-  meta: { createdAt: string; updatedAt: string; barcode: string; qrCode: string };
-  images: string[];
-  thumbnail: string;
-}
-
-interface ProductsResponse {
-  products: Product[];
-  total: number;
-  skip: number;
-  limit: number;
-}
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -63,19 +33,14 @@ export default function HomeScreen() {
 
   const fetchData = async (isRefresh = false) => {
     try {
-      if (!isRefresh) setLoading(true);
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
       setError(null);
 
-      const [productsRes, categoriesRes] = await Promise.all([
-        fetch('https://dummyjson.com/products?limit=20'),
-        fetch('https://dummyjson.com/products/categories'),
+      const [productsData, categoriesData] = await Promise.all([
+        productApi.getProducts({ limit: 20 }),
+        productApi.getCategories(),
       ]);
-
-      if (!productsRes.ok || !categoriesRes.ok) throw new Error('Failed to fetch data');
-
-      const productsData: ProductsResponse = await productsRes.json();
-      const categoriesData: string[] = await categoriesRes.json();
-
       setProducts(productsData.products);
       setCategories(categoriesData);
     } catch (err) {
@@ -164,15 +129,30 @@ export default function HomeScreen() {
       }
       contentContainerStyle={styles.scrollContent}
     >
-      {/* Welcome Header */}
+      {/* Shopee-inspired header */}
       <View style={styles.welcomeContainer}>
+        <View style={styles.searchRow}>
+          <TouchableOpacity
+            style={styles.searchBar}
+            onPress={() => router.push('/(app)/(tabs)/search')}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="magnify" size={22} color="#E76845" />
+            <Text style={styles.searchPlaceholder}>Search products</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerCart}
+            onPress={() => router.push('/(app)/(tabs)/cart')}
+          >
+            <MaterialCommunityIcons name="cart-outline" size={25} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
         <View style={styles.welcomeTextContainer}>
           <Text style={styles.welcomeGreeting}>
-            {user ? `Welcome, ${user.firstName}!` : 'Welcome to Marketplace!'}
+            {user ? `Hello, ${user.firstName}` : 'Welcome to ShopHub'}
           </Text>
-          <Text style={styles.welcomeSubtitle}>Discover amazing deals</Text>
+          <Text style={styles.welcomeSubtitle}>Fresh finds and great deals</Text>
         </View>
-        <Avatar.Icon size={56} icon="storefront" style={styles.welcomeAvatar} />
       </View>
 
       {/* Categories */}
@@ -203,7 +183,10 @@ export default function HomeScreen() {
       <View style={styles.sectionContainer}>
         <View style={styles.sectionHeader}>
           <Title style={styles.sectionTitle}>⚡ Flash Deals</Title>
-          <TouchableOpacity style={styles.seeAll}>
+          <TouchableOpacity
+            style={styles.seeAll}
+            onPress={() => router.push('/(app)/(tabs)/flash-deals')}
+          >
             <Text style={styles.seeAllText}>See All</Text>
           </TouchableOpacity>
         </View>
